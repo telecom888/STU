@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>考生登录</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f5f5f5;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            line-height: 1.6;
+        }
+
+        .login-wrapper {
+            width: 100%;
+            max-width: 360px;
+            padding: 20px;
+        }
+
+        .login-card {
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            text-align: center;
+        }
+
+        .logo {
+            margin-bottom: 24px;
+        }
+
+        .logo h1 {
+            color: #333;
+            font-size: 24px;
+            font-weight: 500;
+        }
+
+        .form-item {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .form-item label {
+            display: block;
+            margin-bottom: 6px;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .form-item input {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            transition: border-color 0.2s;
+        }
+
+        .form-item input:focus {
+            outline: none;
+            border-color: #409eff;
+            box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.2);
+        }
+
+        .login-button {
+            width: 100%;
+            padding: 12px;
+            background-color: #409eff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 15px;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background-color 0.2s;
+        }
+
+        .login-button:hover {
+            background-color: #337ecc;
+        }
+
+        .footer-links {
+            margin-top: 20px;
+            font-size: 13px;
+        }
+
+        .footer-links a {
+            color: #409eff;
+            text-decoration: none;
+            margin: 0 8px;
+        }
+
+        .footer-links a:hover {
+            text-decoration: underline;
+        }
+
+        /* 添加提示信息样式 */
+        .message {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .message.success {
+            background-color: #f0f9ff;
+            color: #409eff;
+            border: 1px solid #409eff;
+        }
+
+        .message.error {
+            background-color: #fef0f0;
+            color: #f56565;
+            border: 1px solid #f56565;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-wrapper">
+        <div class="login-card">
+            <div class="logo">
+                <h1>考试系统</h1>
+            </div>
+            <form id="loginForm">
+                <div class="form-item">
+                    <label for="username">账号</label>
+                    <input type="text" id="username" name="username" placeholder="请输入学号或手机号" required>
+                </div>
+                <div class="form-item">
+                    <label for="password">密码</label>
+                    <input type="password" id="password" name="password" placeholder="请输入密码" required>
+                </div>
+                <button type="submit" class="login-button">登 录</button>
+            </form>
+            <div id="message" class="message"></div>
+            <div class="footer-links">
+                <a href="#">忘记密码</a>
+                <a href="#">注册账号</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 获取表单和相关元素
+        const loginForm = document.getElementById('loginForm');
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+        const messageDiv = document.getElementById('message');
+
+        // 监听表单提交事件
+        loginForm.addEventListener('submit', function(event) {
+            // 阻止表单默认提交行为
+            event.preventDefault();
+            
+            // 获取输入的账号和密码
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value.trim();
+            
+            // 简单验证
+            if (!username || !password) {
+                showMessage('请输入账号和密码', 'error');
+                return;
+            }
+            
+            // 发送登录请求到后端
+            login(username, password);
+        });
+
+        // 登录函数
+        function login(username, password) {
+            showMessage('登录中...', 'success');
+
+            const loginData = {
+                username: username,  // 字段名必须和后端 LoginRequest 类的属性一致
+                password: password
+            };
+
+            fetch('/api/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'  // 缺失这行会导致 400
+                },
+                body: JSON.stringify(loginData)  // 必须序列化，不能直接传对象
+            })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`请求失败：${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.success) {
+                        showMessage('登录成功', 'success');
+                        setTimeout(() => {
+                            window.location.href = '/home.html';  // 登录成功跳转（可选）
+                        }, 1500);
+                    } else {
+                        showMessage(data.message || '登录失败', 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('登录错误:', error);
+                    showMessage('登录失败，请检查网络或请求格式', 'error');
+                });
+        }
+
+        // 显示消息函数
+        function showMessage(text, type) {
+            messageDiv.textContent = text;
+            messageDiv.className = 'message ' + type;
+            messageDiv.style.display = 'block';
+            
+            // 3秒后自动隐藏成功消息
+            if (type === 'success') {
+                setTimeout(() => {
+                    messageDiv.style.display = 'none';
+                }, 3000);
+            }
+        }
+    </script>
+</body>
+</html>
